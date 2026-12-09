@@ -1,9 +1,9 @@
 services:
-  # ── Backend (Express + MongoDB) ────────────────────────────────────────────
+  # ── Backend (CE2 — Express + MongoDB MVC) ─────────────────────────────────
   - type: web
     name: soter-backend
     runtime: node
-    rootDir: backend
+    rootDir: CE2
     buildCommand: npm install
     startCommand: npm start
     envVars:
@@ -24,12 +24,16 @@ services:
       - key: PLATFORM_ADMIN_PASSWORD
         sync: false          # Set a strong value in the Render dashboard
 
-  # ── Frontend (Static Site) ─────────────────────────────────────────────────
+  # ── Frontend (FE — React + Vite Static Site) ───────────────────────────────
   - type: web
     name: soter-frontend
     runtime: static
-    rootDir: frontend
-    staticPublishPath: .
+    rootDir: FE
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE
+        value: https://soter-backend.onrender.com
     routes:
       - type: rewrite
         source: /*

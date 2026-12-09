@@ -1,14 +1,26 @@
 node_modules/
 .DS_Store
 *.log
+*.zip
 .env
+.env.local
 .idea/
 .vscode/
 git_replay*.sh
 DEPLOYMENT.md
 db.seed.json
 
-# Backend
-backend/node_modules/
-backend/.env
+# CE1 (HTML/CSS/JS + json-server)
+CE1/node_modules/
+
+# CE2 (Backend MVC)
+CE2/node_modules/
+CE2/.env
+
+# FE (React Frontend)
+FE/node_modules/
+FE/dist/
+FE/.env
+FE/.env.local
+
 db.backup*.json

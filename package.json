@@ -1,14 +1,18 @@
 {
   "name": "soter-incident-manager",
   "version": "2.0.0",
-  "description": "Soter Incident Manager — Modernized (Express + MongoDB Atlas + Vanilla JS)",
+  "description": "Soter Incident Manager — CE1 (Vanilla + json-server), CE2 (Express + MongoDB MVC), FE (React + Tailwind)",
   "private": true,
   "scripts": {
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm start",
+    "dev:ce1": "cd CE1 && npm run dev",
+    "dev:backend": "cd CE2 && npm run dev",
+    "dev:frontend": "cd FE && npm run dev",
     "dev": "npm run dev:backend & npm run dev:frontend",
-    "install:all": "cd backend && npm install",
-    "migrate": "cd backend && npm run migrate",
-    "start": "cd backend && npm start"
+    "install:all": "cd CE1 && npm install && cd ../CE2 && npm install && cd ../FE && npm install",
+    "migrate": "cd CE2 && npm run migrate",
+    "test:ce2": "cd CE2 && npm test",
+    "test:fe": "cd FE && npm test",
+    "build:fe": "cd FE && npm run build",
+    "start": "cd CE2 && npm start"
   }
 }
