@@ -16,35 +16,42 @@ REST API & Incident Management backend service for the **Soter Incident Manageme
 ## 📁 Project Structure
 
 ```
-backend/
+CE2/
 ├── config/
-│   └── db.js              # MongoDB Atlas connection & event handlers
+│   └── db.js                      # MongoDB Atlas connection & event handlers
+├── controllers/
+│   ├── authController.js          # Login, company registration, signup, password rotation
+│   ├── crudController.js          # Multi-tenant CRUD controller logic
+│   ├── proxyController.js         # SSRF-protected outbound health-check controller
+│   └── userController.js          # User CRUD + bcrypt & role-escalation guards
 ├── middleware/
-│   ├── auth.js            # JWT verification & RBAC authorization
-│   └── errorHandler.js    # Centralized error handler
+│   ├── auth.js                    # JWT verification & RBAC authorization
+│   └── errorHandler.js            # Centralized error handler
 ├── models/
-│   ├── AuditLog.js        # Audit trail logs
-│   ├── Company.js         # Company workspace entity
-│   ├── DependencyEdge.js  # Service dependency graph
-│   ├── EscalationLog.js   # Incident escalation steps
-│   ├── Incident.js        # Incident reports & severity
-│   ├── InviteCode.js      # Onboarding invite codes
-│   ├── Service.js         # Service catalog & health probe config
-│   ├── Team.js            # Teams & member lists
-│   └── User.js            # User accounts & roles
+│   ├── AuditLog.js                # Audit trail logs
+│   ├── Company.js                 # Company workspace entity
+│   ├── DependencyEdge.js          # Service dependency graph
+│   ├── EscalationLog.js           # Incident escalation steps
+│   ├── Incident.js                # Incident reports & severity
+│   ├── InviteCode.js              # Onboarding invite codes
+│   ├── Service.js                 # Service catalog & health probe config
+│   ├── Team.js                    # Teams & member lists
+│   └── User.js                    # User accounts & roles
 ├── routes/
-│   ├── auth.js            # Login, registration, signup endpoints
-│   ├── crudFactory.js     # Universal REST CRUD factory
-│   ├── proxy.js           # SSRF-protected health-check probe proxy
-│   └── users.js           # User management with bcrypt handling
+│   ├── auth.js                    # Auth router -> authController
+│   ├── crudFactory.js             # Universal REST CRUD router -> crudController
+│   ├── proxy.js                   # Proxy router -> proxyController
+│   └── users.js                   # Users router -> userController
 ├── scripts/
-│   └── migrate.js         # Migration utility from legacy db.json to MongoDB
+│   └── migrate.js                 # Migration utility from CE1 db.json to MongoDB
+├── tests/
+│   └── security.test.js           # 75-test security, isolation & SSRF suite
 ├── utils/
-│   └── seed.js            # Safe database seeder for platform superadmin
-├── .env.example           # Template for environment configuration
-├── .gitignore             # Git ignore file
-├── package.json           # Dependencies and scripts
-└── server.js              # Main Express application entry point
+│   └── seed.js                    # Safe database seeder for platform superadmin
+├── .env.example                   # Template for environment configuration
+├── .gitignore                     # Git ignore file
+├── package.json                   # Dependencies and scripts
+└── server.js                      # Main Express application entry point
 ```
 
 ---

@@ -1,18 +1,13 @@
 'use strict';
 
-const express = require('express');
-const jwt     = require('jsonwebtoken');
-const bcrypt  = require('bcryptjs');
+const jwt    = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
 const User       = require('../models/User');
 const Company    = require('../models/Company');
 const Team       = require('../models/Team');
 const InviteCode = require('../models/InviteCode');
 const AuditLog   = require('../models/AuditLog');
-
-const { authenticate, requireRole } = require('../middleware/auth');
-
-const router = express.Router();
 
 function generateToken(user) {
   return jwt.sign(
@@ -40,7 +35,7 @@ async function findCompanyById(idStr) {
  * Body: { email, password }
  * Returns: { success, token, user, redirect }
  */
-router.post('/login', async (req, res, next) => {
+async function login(req, res, next) {
   try {
     const { email, password } = req.body;
 
@@ -118,13 +113,13 @@ router.post('/login', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
 
 /**
  * POST /api/auth/register-company
  * Registers a new company + admin user (status: pending)
  */
-router.post('/register-company', async (req, res, next) => {
+async function registerCompany(req, res, next) {
   try {
     const {
       companyName, adminName, adminEmail, adminPassword,
@@ -151,25 +146,25 @@ router.post('/register-company', async (req, res, next) => {
     const company = await Company.create({
       name: companyName,
       status: 'pending',
-      website:               website || '',
-      size:                  size || '',
-      industry:              industry || '',
-      location:              location || '',
+      website:                 website || '',
+      size:                    size || '',
+      industry:                industry || '',
+      location:                location || '',
       adminName,
-      adminEmail:            adminEmail.trim().toLowerCase(),
-      jobTitle:              jobTitle || '',
-      phone:                 phone || '',
-      numCustomers:          numCustomers || '',
-      revenueRange:          revenueRange || '',
-      numEmployees:          numEmployees || '',
-      techPartnerships:      techPartnerships || '',
-      keyProducts:           keyProducts || '',
-      businessOpportunity:   businessOpportunity || '',
-      integrationType:       integrationType || '',
-      productsToIntegrate:   productsToIntegrate || '',
+      adminEmail:              adminEmail.trim().toLowerCase(),
+      jobTitle:                jobTitle || '',
+      phone:                   phone || '',
+      numCustomers:            numCustomers || '',
+      revenueRange:            revenueRange || '',
+      numEmployees:            numEmployees || '',
+      techPartnerships:        techPartnerships || '',
+      keyProducts:             keyProducts || '',
+      businessOpportunity:     businessOpportunity || '',
+      integrationType:         integrationType || '',
+      productsToIntegrate:     productsToIntegrate || '',
       integrationRequirements: integrationRequirements || '',
-      techContact:           techContact || '',
-      techStack:             techStack || '',
+      techContact:             techContact || '',
+      techStack:               techStack || '',
     });
 
     // Create default admin team
@@ -212,17 +207,13 @@ router.post('/register-company', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
 
 /**
  * POST /api/auth/signup
  * Join an existing company workspace via invite code.
- *
- * FIX: Now returns a JWT token so the session is immediately valid.
- * The company workspace must be approved.
- * Admin roles cannot be self-assigned.
  */
-router.post('/signup', async (req, res, next) => {
+async function signup(req, res, next) {
   try {
     const { name, email, password, role, inviteCode } = req.body;
 
@@ -270,7 +261,6 @@ router.post('/signup', async (req, res, next) => {
       actorRole: role || 'junior',
     }).catch(() => {});
 
-    // FIX: Return a signed JWT so signup establishes an authenticated session
     const token = generateToken(newUser);
 
     return res.status(201).json({
@@ -282,18 +272,13 @@ router.post('/signup', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
 
 /**
  * POST /api/auth/rotate-admin-password
- *
  * Secure platform superadmin credential rotation.
- * Requires: existing valid superadmin JWT + current password verification.
- * Does NOT log the new password anywhere.
- *
- * Body: { currentPassword, newPassword }
  */
-router.post('/rotate-admin-password', authenticate, requireRole('platform_superadmin'), async (req, res, next) => {
+async function rotateAdminPassword(req, res, next) {
   try {
     const { currentPassword, newPassword } = req.body;
 
@@ -305,7 +290,6 @@ router.post('/rotate-admin-password', authenticate, requireRole('platform_supera
       return res.status(400).json({ success: false, error: 'New password must be at least 12 characters.' });
     }
 
-    // Re-fetch with password field for verification
     const admin = await User.findById(req.user._id);
     if (!admin) {
       return res.status(403).json({ success: false, error: 'Admin account not found.' });
@@ -316,16 +300,14 @@ router.post('/rotate-admin-password', authenticate, requireRole('platform_supera
       return res.status(401).json({ success: false, error: 'Current password is incorrect.' });
     }
 
-    // Hash and save — pre-save hook is bypassed since we set the already-hashed value
     const salt = await bcrypt.genSalt(12);
     admin.password = await bcrypt.hash(newPassword, salt);
     await admin.save({ validateModifiedOnly: true });
 
-    // Audit — log the rotation event WITHOUT logging credentials
     await AuditLog.create({
       companyId: '__platform__',
       action: 'ADMIN_PASSWORD_ROTATED',
-      details: `Platform superadmin password rotated`,
+      details: 'Platform superadmin password rotated',
       entityId: admin._id.toString(),
       userName: admin.name,
       actorRole: 'platform_superadmin',
@@ -335,6 +317,13 @@ router.post('/rotate-admin-password', authenticate, requireRole('platform_supera
   } catch (err) {
     next(err);
   }
-});
+}
 
-module.exports = router;
+module.exports = {
+  login,
+  registerCompany,
+  signup,
+  rotateAdminPassword,
+  generateToken,
+  findCompanyById,
+};

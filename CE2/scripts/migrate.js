@@ -26,7 +26,9 @@ const path = require('path');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const DB_JSON_PATH = path.join(__dirname, '../../db.json');
+const DB_JSON_PATH = fs.existsSync(path.join(__dirname, '../../CE1/db.json'))
+  ? path.join(__dirname, '../../CE1/db.json')
+  : path.join(__dirname, '../../db.json');
 const BACKUP_DIR   = path.join(__dirname, '../../');
 
 // Models
