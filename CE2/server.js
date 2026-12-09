@@ -32,10 +32,15 @@ const PORT = process.env.PORT || 5000;
 const rawOrigins = process.env.CORS_ORIGIN ||
   'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001';
 
-const allowedOrigins = rawOrigins
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const deployedOrigins = [
+  'https://soter-incident-manager.vercel.app',
+  'https://soter-frontend.onrender.com',
+];
+
+const allowedOrigins = Array.from(new Set([
+  ...rawOrigins.split(',').map((o) => o.trim()).filter(Boolean),
+  ...deployedOrigins,
+]));
 
 app.use(cors({
   origin: function (origin, callback) {
