@@ -18,7 +18,7 @@ services:
       - key: JWT_EXPIRES_IN
         value: "7d"
       - key: CORS_ORIGIN
-        value: https://soter-frontend.onrender.com  # Update with your actual frontend URL
+        value: https://soter-incident-manager.vercel.app,https://soter-frontend.onrender.com
       - key: PLATFORM_ADMIN_EMAIL
         value: admin@soter.io
       - key: PLATFORM_ADMIN_PASSWORD

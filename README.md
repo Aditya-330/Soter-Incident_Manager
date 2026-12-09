@@ -4,6 +4,14 @@ A full-stack multi-tenant incident management, SLA escalation, and microservice 
 
 ---
 
+## Live Deployments
+
+- **Frontend (React — Vercel):** https://soter-incident-manager.vercel.app
+- **Backend API (Express + MongoDB — Render):** https://soter-backend.onrender.com
+- **Backend Health Check:** https://soter-backend.onrender.com/health
+
+---
+
 ## Repository Structure
 
 ```text
