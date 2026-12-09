@@ -67,12 +67,8 @@ async function runDueHealthChecks() {
     }
   }
 }
-// HEALTH_PROXY_URL — base URL for the backend proxy endpoint.
-// Priority:
-//   1. window.HEALTH_PROXY_URL — set before script load for custom overrides
-//   2. localStorage             — set via DevTools: localStorage.setItem('soter_proxy_url', '...')
-//   3. API_BASE                 — the central backend URL from storage.js (always points to production)
-var HEALTH_PROXY_URL = window.HEALTH_PROXY_URL || localStorage.getItem('soter_proxy_url') || (typeof API_BASE !== 'undefined' ? API_BASE : 'http://localhost:5001');
+
+var HEALTH_PROXY_URL = 'http://localhost:3002';
 
 async function performHealthCheck(service) {
   var method = (service.checkMethod || 'GET').toUpperCase();
@@ -165,16 +161,7 @@ async function handleCheckResult(service, isHealthy, errorDetail) {
 
         await api.patch('services', service.id, { status: 'healthy', lastError: null });
         if (openIncidents.length > 0) {
-          var currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-          var isRelevant = true;
-          if (currentUser && currentUser.role !== 'company_admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'platform_superadmin') {
-            isRelevant = service.teamId === currentUser.teamId || openIncidents.some(function(inc) {
-              return inc.assignedUserId === currentUser.id;
-            });
-          }
-          if (isRelevant) {
-            showToast && showToast(service.name + ' is back online — incidents auto-resolved', 'success');
-          }
+          showToast && showToast(service.name + ' is back online — incidents auto-resolved', 'success');
         }
       } catch (e) {
         console.warn('[HealthEngine] Error during auto-resolve:', e);

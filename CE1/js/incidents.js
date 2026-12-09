@@ -102,7 +102,6 @@ async function createIncident(title, serviceId, severity, description, assignTo)
     await logEscalation(primary.id, 'INCIDENT_CREATED', onCall ? onCall.id : null, 'Primary incident created for ' + title);
   }
 
-  var crossIncidents = [];
   try {
     var notifiedSet = new Set(); 
     var dependents = await getReverseDependencies(serviceId, new Set());
@@ -135,8 +134,6 @@ async function createIncident(title, serviceId, severity, description, assignTo)
         serviceId              
       );
 
-      crossIncidents.push({ incident: crossIncident, service: depService, onCall: depOnCall });
-
       if (typeof logEscalation === 'function') {
         await logEscalation(
           crossIncident.id,
@@ -158,23 +155,7 @@ async function createIncident(title, serviceId, severity, description, assignTo)
     var primarySvc = await api.getById('services', serviceId);
     var primaryAssigned = primary.assignedUserId ? await api.getById('users', primary.assignedUserId) : null;
     var primaryAssignedLabel = primaryAssigned ? primaryAssigned.name + ' (' + (primaryAssigned.role === 'junior' ? 'SDE I' : (primaryAssigned.role === 'senior' ? 'SDE II' : 'Tech Lead')) + ')' : null;
-
-    var currentUser = getCurrentUser();
-    if (currentUser) {
-      var isSuperOrAdmin = currentUser.role === 'company_admin' || currentUser.role === 'superadmin' || currentUser.role === 'platform_superadmin';
-      if (isSuperOrAdmin || (primarySvc && primarySvc.teamId === currentUser.teamId) || primary.assignedUserId === currentUser.id) {
-        showIncidentPopup(primary, primarySvc, primaryAssignedLabel);
-      } else {
-        var myCross = crossIncidents.find(function(ci) {
-          return (ci.service && ci.service.teamId === currentUser.teamId) || (ci.incident && ci.incident.assignedUserId === currentUser.id);
-        });
-        if (myCross) {
-          var crossAssigned = myCross.onCall;
-          var crossAssignedLabel = crossAssigned ? crossAssigned.name + ' (' + (crossAssigned.role === 'junior' ? 'SDE I' : (crossAssigned.role === 'senior' ? 'SDE II' : 'Tech Lead')) + ')' : null;
-          showIncidentPopup(myCross.incident, myCross.service, crossAssignedLabel);
-        }
-      }
-    }
+    showIncidentPopup(primary, primarySvc, primaryAssignedLabel);
   } catch (e) {}
 
   if (typeof updateStatsBar === 'function') await updateStatsBar();
@@ -359,7 +340,7 @@ function startSLATimers() {
           }
         } else {
           el.textContent = "SLA Breached (No higher escalations)";
-          el.style.color = 'var(--status-critical)';
+          el.style.color = 'var(--critical)';
           if (el.dataset.breached === 'false') {
             el.dataset.breached = 'true';
             markSlaBreached(id);
@@ -373,9 +354,9 @@ function startSLATimers() {
         var pct = getTimerPercent(createdAt, deadline);
         barEls[index].style.width = pct + '%';
         if (pct < 25) {
-          barEls[index].style.background = 'var(--status-critical)';
+          barEls[index].style.background = 'var(--critical)';
         } else if (pct < 50) {
-          barEls[index].style.background = 'var(--status-high)';
+          barEls[index].style.background = 'var(--warning)';
         }
       }
     });
@@ -516,15 +497,12 @@ async function renderIncidentList(containerId, filters) {
 
     var myTeamServiceIds = services.filter(function(s) { return s.teamId === currentUser.teamId; }).map(function(s) { return s.id; });
 
-    var relatedDepServiceIds = new Set();
+    var upstreamServiceIds = new Set();
     depGraph.forEach(function(edge) {
-      // Upstream: services my team depends on
+
       if (myTeamServiceIds.indexOf(edge.fromServiceId) !== -1) {
-        relatedDepServiceIds.add(edge.toServiceId);
-      }
-      // Downstream: services that depend on my team
-      if (myTeamServiceIds.indexOf(edge.toServiceId) !== -1) {
-        relatedDepServiceIds.add(edge.fromServiceId);
+
+        upstreamServiceIds.add(edge.toServiceId);
       }
     });
 
@@ -542,12 +520,13 @@ async function renderIncidentList(containerId, filters) {
 
       var isDepInvolved = false;
       if (inc.isCrossTeam) {
-        if (myTeamServiceIds.indexOf(inc.serviceId) !== -1 || relatedDepServiceIds.has(inc.serviceId) || (inc.rootCauseServiceId && myTeamServiceIds.indexOf(inc.rootCauseServiceId) !== -1)) {
+
+        if (myTeamServiceIds.indexOf(inc.serviceId) !== -1) {
           isDepInvolved = true;
         }
       }
 
-      if (relatedDepServiceIds.has(inc.serviceId)) {
+      if (upstreamServiceIds.has(inc.serviceId)) {
         isDepInvolved = true;
       }
 
@@ -630,13 +609,13 @@ async function renderIncidentList(containerId, filters) {
 
     var crossTeamBadge = '';
     if (inc.isCrossTeam) {
-      crossTeamBadge = '<span class="badge badge--cross-team" style="margin-left:8px; white-space:nowrap; flex-shrink:0;">Dependency Alert</span>';
+      crossTeamBadge = '<span class="badge badge--cross-team" style="margin-left:8px;">Dependency Alert</span>';
     }
 
     var statusDropdown = '';
     if (inc.status === 'open') {
       statusDropdown =
-        '<select class="form-select form-select--sm" style="width:auto; min-width:140px;" onchange="handleStatusChange(\'' + inc.id + '\', this.value)">' +
+        '<select class="form-select form-select--sm" onchange="handleStatusChange(\'' + inc.id + '\', this.value)">' +
           '<option value="open" selected>Open</option>' +
           '<option value="acknowledged">Acknowledged</option>' +
           '<option value="resolved">Resolved</option>' +
@@ -644,7 +623,7 @@ async function renderIncidentList(containerId, filters) {
     } else if (inc.status === 'acknowledged') {
 
       statusDropdown =
-        '<select class="form-select form-select--sm" style="width:auto; min-width:140px;" onchange="handleStatusChange(\'' + inc.id + '\', this.value)">' +
+        '<select class="form-select form-select--sm" onchange="handleStatusChange(\'' + inc.id + '\', this.value)">' +
           '<option value="acknowledged" selected>Acknowledged</option>' +
           '<option value="resolved">Resolve</option>' +
         '</select>';
@@ -694,10 +673,10 @@ async function renderIncidentList(containerId, filters) {
 
     html +=
       '<div class="card card--incident ' + pulseClass + ' ' + crossTeamClass + '">' +
-        '<div class="card__header-row" style="flex-wrap: nowrap; gap: 0.75rem; align-items: center;">' +
-          '<div style="display:flex; align-items:center; min-width:0; flex:1; gap:0.5rem;">' +
+        '<div class="card__header-row" style="flex-wrap: nowrap; gap: 1rem;">' +
+          '<div style="display:flex; align-items:center; min-width:0; flex:1;">' +
             checkboxHtml +
-            '<h3 class="card__title" style="margin:0; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + inc.title + '">' + inc.title + '</h3>' +
+            '<h3 class="card__title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + inc.title + '">' + inc.title + '</h3>' +
             crossTeamBadge +
           '</div>' +
           '<span class="badge badge--' + inc.severity + '" style="flex-shrink:0;">' + inc.severity + '</span>' +
@@ -706,8 +685,8 @@ async function renderIncidentList(containerId, filters) {
         '<p class="card__text" style="font-size:0.8125rem; margin-bottom:0.35rem;"><span style="color:var(--text-muted);">Assigned Responder:</span> <strong>' + assignedName + '</strong></p>' +
         '<p class="card__text text-muted" style="font-size:0.775rem;" title="' + timeStr + '">Created: ' + relativeTimeStr + '</p>' +
         timerHtml +
-        '<div class="card__footer" style="margin-top:0.625rem; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:0.75rem;">' +
-          '<div style="display:flex; align-items:center; gap:0.625rem; flex-wrap:wrap;">' +
+        '<div class="card__footer" style="margin-top:0.625rem; justify-content:space-between; align-items:center;">' +
+          '<div style="display:flex; align-items:center; gap:0.625rem;">' +
             '<span class="badge badge--status-' + inc.status + '">' + inc.status + '</span>' +
             ackText +
             trailToggle +
@@ -727,16 +706,6 @@ var poppedIncidentIds = new Set();
 
 function showIncidentPopup(inc, service, responderName) {
   if (!inc || poppedIncidentIds.has(inc.id)) return;
-
-  var currentUser = getCurrentUser();
-  if (currentUser && currentUser.role !== 'company_admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'platform_superadmin') {
-    var isAssignedToMe = inc.assignedUserId && inc.assignedUserId === currentUser.id;
-    var isMyTeamService = service && service.teamId === currentUser.teamId;
-    if (!isAssignedToMe && !isMyTeamService) {
-      return;
-    }
-  }
-
   poppedIncidentIds.add(inc.id);
 
   if (document.getElementById('incident-popup-modal')) return;
