@@ -10,6 +10,12 @@ A full-stack multi-tenant incident management, SLA escalation, and microservice 
 - **Backend API (Express + MongoDB — Render):** https://soter-backend.onrender.com
 - **Backend Health Check:** https://soter-backend.onrender.com/health
 
+## Demo Credentials (Platform Superadmin)
+
+| Role | Email | Password | Notes |
+| :--- | :--- | :--- | :--- |
+| **Platform Superadmin** | `admin@soter.io` | `admin123` | Approve companies & open any workspace dashboard from the Platform Console |
+
 ---
 
 ## Repository Structure
